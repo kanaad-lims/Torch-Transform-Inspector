@@ -40,7 +40,11 @@ def show_image_grid(
         axes = axes.ravel()
 
     for ax, img, title in zip(axes, images, titles):
-        ax.imshow(img)
+        if img.mode == "L":
+            # Keep brightness comparable across panels, including uniform images.
+            ax.imshow(img, cmap="gray", vmin=0, vmax=255)
+        else:
+            ax.imshow(img)
         ax.set_title(title, fontsize=10)
         ax.axis("off")
 

@@ -33,7 +33,7 @@ pipeline_v2 = v2.Compose([
 
 ## 2. Visualizing different image formats
 # Prepare different input formats
-pil_image = Image.open(image).convert("RGB")
+pil_image = Image.open(image)
 numpy_image = np.array(pil_image)
 tensor_image = transforms.ToTensor()(pil_image)
 tv_image = tv_tensors.Image(tensor_image)

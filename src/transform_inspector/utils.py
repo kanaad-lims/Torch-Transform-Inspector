@@ -23,13 +23,20 @@ def copy_image(image):
     return image.clone() if torch.is_tensor(image) else image.copy()
 
 
+def _copy_pil(image):
+    # Keep the existing RGB fallback for other modes such as CMYK.
+    if image.mode in ("L", "RGB", "RGBA"):
+        return image.copy()
+    return image.convert("RGB")
+
+
 def load_image(image: ImageInput):
     """Keep the input representation expected by the user's first transform."""
     if isinstance(image, (str, Path)):
         with Image.open(image) as source:
-            return source.convert("RGB")
+            return _copy_pil(source)
     if isinstance(image, Image.Image):
-        return image.convert("RGB")
+        return _copy_pil(image)
     if torch.is_tensor(image):
         if image.ndim != 3 or image.shape[0] not in (1, 3, 4):
             raise ValueError("Expected one CHW tensor with 1, 3 or 4 channels")
