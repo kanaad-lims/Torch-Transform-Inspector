@@ -1,3 +1,8 @@
+from pathlib import Path
+from typing import Optional, Tuple, Union
+
+from matplotlib.figure import Figure
+
 from .utils import (
     ImageInput,
     copy_image,
@@ -26,7 +31,12 @@ def inspect_transforms(
     image: ImageInput,
     transform,
     cols: int = 3,
-):
+    *,
+    figsize: Optional[Tuple[float, float]] = None,
+    dpi: Optional[float] = None,
+    save_path: Optional[Union[str, Path]] = None,
+    show: bool = True,
+) -> Figure:
     """
     Visualize step-by-step effects of torchvision transforms on an image.
 
@@ -39,6 +49,13 @@ def inspect_transforms(
         image: Path, PIL image, HWC NumPy array, or CHW tensor (including tv_tensors.Image).
         transform: Single torchvision transform or v1/v2 Compose pipeline.
         cols: Number of columns in the visualization grid.
+        figsize: Figure width and height in inches.
+        dpi: Resolution of the figure and raster exports.
+        save_path: Optional output file, with format inferred from its extension.
+        show: Set to False to render without opening a window.
+
+    Returns:
+        The Matplotlib figure for further editing or saving.
     """
     # 1. Load a working copy
     img = load_image(image)
@@ -56,7 +73,10 @@ def inspect_transforms(
         current = t(current)
         _append_panels(current, name, images, titles)
 
-    show_image_grid(images=images, titles=titles, cols=cols)
+    return show_image_grid(
+        images=images, titles=titles, cols=cols, figsize=figsize,
+        dpi=dpi, save_path=save_path, show=show,
+    )
 
 
 def inspect_random(
@@ -64,7 +84,12 @@ def inspect_random(
     transform,
     n: int = 6,
     cols: int = 3,
-):
+    *,
+    figsize: Optional[Tuple[float, float]] = None,
+    dpi: Optional[float] = None,
+    save_path: Optional[Union[str, Path]] = None,
+    show: bool = True,
+) -> Figure:
     """
     Visualize randomness by applying the full transform pipeline multiple times.
     Each sample shows all its final images in order.
@@ -74,6 +99,13 @@ def inspect_random(
         transform: Single torchvision transform or v1/v2 Compose pipeline.
         n: Number of random samples to generate.
         cols: Number of columns in the visualization grid.
+        figsize: Figure width and height in inches.
+        dpi: Resolution of the figure and raster exports.
+        save_path: Optional output file, with format inferred from its extension.
+        show: Set to False to render without opening a window.
+
+    Returns:
+        The Matplotlib figure for further editing or saving.
     """
     # Load a working copy
     img = load_image(image)
@@ -85,4 +117,7 @@ def inspect_random(
         out = transform(copy_image(img) if i < n - 1 else img)
         _append_panels(out, f"Sample {i+1}", images, titles)
 
-    show_image_grid(images=images, titles=titles, cols=cols)
+    return show_image_grid(
+        images=images, titles=titles, cols=cols, figsize=figsize,
+        dpi=dpi, save_path=save_path, show=show,
+    )
