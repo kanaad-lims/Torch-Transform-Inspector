@@ -17,6 +17,9 @@ def inspect_transforms(
     """
     Visualize step-by-step effects of torchvision transforms on an image.
 
+    Nested v1/v2 Compose pipelines expand into individual steps. Conditional
+    and random containers run as a single step under their own control.
+
     Args:
         image: Path, PIL image, HWC NumPy array, or CHW tensor (including tv_tensors.Image).
         transform: Single torchvision transform or v1/v2 Compose pipeline.
