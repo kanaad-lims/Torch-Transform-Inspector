@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "torch-transform-inspect"
-version = "0.1.0"
+version = "0.2.0"
 description = "Visualize step-by-step effects of torchvision transforms on images."
 readme = "README.md"
 requires-python = ">=3.8"

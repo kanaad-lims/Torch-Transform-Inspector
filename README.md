@@ -1,7 +1,5 @@
 # Torch Transform Inspector
 
-
-
 <div align="center">
   <a href="https://pepy.tech/projects/torch-transform-inspect">
     <img src="https://static.pepy.tech/personalized-badge/torch-transform-inspect?period=total&units=INTERNATIONAL_SYSTEM&left_color=BLACK&right_color=GREEN&left_text=downloads" />
@@ -19,20 +17,13 @@
 
 ---
 
-Visualize and debug **torchvision image transforms** step-by-step using matplotlib.
+Visualize and debug **torchvision image transforms** step by step with Matplotlib.
 
-This library helps you *see* exactly how each transform in your augmentation pipeline affects an image.
+Use `inspect_transforms()` to see where an image changes in your pipeline. Use `inspect_random()` to compare the final results of repeated runs.
 
-View the library on [PyPi](https://pypi.org/project/torch-transform-inspect/)
+[View on PyPI](https://pypi.org/project/torch-transform-inspect/) · [What's new in 0.2.0](https://github.com/kanaad-lims/Torch-Transform-Inspector/blob/main/CHANGELOG.md)
 
-<p align="center">
-  <video src="https://github.com/user-attachments/assets/ded626a5-22f7-4150-a01c-4db5fb057225"
-         width="720"
-         controls
-         muted>
-  </video>
-</p>
-
+https://github.com/user-attachments/assets/ded626a5-22f7-4150-a01c-4db5fb057225
 
 ---
 
@@ -41,7 +32,7 @@ View the library on [PyPi](https://pypi.org/project/torch-transform-inspect/)
 pip install torch-transform-inspect
 ```
 
-**Import** it in Python using:
+Import the two inspectors in Python.
 ```python
 from transform_inspector import inspect_transforms, inspect_random
 ```
@@ -52,23 +43,23 @@ from transform_inspector import inspect_transforms, inspect_random
 
 ## Why this library?
 
-When working with computer vision pipelines, it's often unclear:
+Use the grid to answer questions like these.
 
-- Which transform causes distortion
-- Whether augmentation is too aggressive
-- Whether transform order is correct
-- How randomness affects training data
-
-**Torch Transform Inspect** makes this visual and intuitive.
+- Which transform introduced distortion?
+- Did the crop remove the subject?
+- How much does the same image vary across training samples?
 
 ---
 
 ## Basic Usage
+
+Replace `path/to/image.jpg` with a local RGB image. If you already have a pipeline, pass it directly to `inspect_transforms()`.
+
 ```python
 from torchvision import transforms
 from transform_inspector import inspect_transforms
 
-transforms_pipeline = transforms.Compose([
+transform_pipeline = transforms.Compose([
     transforms.Resize(256),
     transforms.RandomResizedCrop(224, scale=(0.3, 0.6), ratio=(0.5, 1.5)),
     transforms.RandomHorizontalFlip(p=1.0),
@@ -78,7 +69,7 @@ transforms_pipeline = transforms.Compose([
     transforms.ToTensor(),
 ])
 
-inspect_transforms("path/to/image.jpg", transforms_pipeline, cols=3)
+inspect_transforms("path/to/image.jpg", transform_pipeline, cols=3)
 ```
 
 <p align="center">
@@ -92,30 +83,58 @@ inspect_transforms("path/to/image.jpg", transforms_pipeline, cols=3)
 3. Displays intermediate outputs in a grid
 4. Labels each image with the transform name
 
+### Nested pipelines with torchvision v2
+
+You can group transforms for reuse. The inspector expands standard v1 and v2 `Compose` groups in execution order, even when you mix the two APIs.
+
+```python
+from torchvision.transforms import v2
+from transform_inspector import inspect_transforms
+
+augmentation = v2.Compose([
+    v2.RandomHorizontalFlip(),
+    v2.RandomRotation(30),
+])
+pipeline = v2.Compose([v2.Resize(256), augmentation, v2.CenterCrop(224)])
+
+inspect_transforms("path/to/image.jpg", pipeline)
+```
+
+This produces five panels, including the original. Containers such as `RandomApply` and `RandomChoice` appear as one step so they retain control over which transforms run.
+
+### Multiple outputs
+
+```python
+from torchvision import transforms
+from transform_inspector import inspect_transforms
+
+crops = transforms.Compose([transforms.Resize(256), transforms.FiveCrop(128)])
+inspect_transforms("path/to/image.jpg", crops, cols=3)
+```
+
+The grid shows the original, the resized image, and five numbered crops. `TenCrop` works the same way. If a transform returns a list or tuple of images, the inspector displays each image separately and passes the original collection to the next transform.
+
 ---
 
 ## Inspecting Randomness
 
-To understand how random augmentations behave:
+Reuse `transform_pipeline` from **Basic Usage** to compare six runs on the same image.
 ```python
 from transform_inspector import inspect_random
 
 inspect_random("path/to/image.jpg", transform_pipeline, n=6, cols=3)
 ```
 
-This applies the full pipeline multiple times and shows different outputs.
+Each run starts from a fresh copy of the input. The grid shows only the final outputs, grouped by sample. A deterministic pipeline produces identical samples. Random transforms consume random draws as they run.
 
 ---
 
 ## Features
 
--  Uses native `torchvision.transforms`
--  Supports `Compose` and single transforms
--  Visualizes intermediate steps
--  Read-only (never modifies data)
--  Lightweight and simple API
--  Supported in standalone Python files.
--  Supported in Jupyter Notebooks including Google Colab
+- Inspect a single transform or a nested torchvision v1/v2 pipeline.
+- Preserve grayscale and RGBA channels and inspect multiple crops side by side.
+- Run transforms on a working copy to protect the original image from in-place edits.
+- Display grids in scripts, Jupyter notebooks, and Google Colab, or save them without opening a window.
 
 <p align="center">
 <img src="https://github.com/kanaad-lims/Torch-Transform-Inspector/blob/9d18623c89e4aaf26103606a0048b0407e946782/Google-Colab-testing.png" alt="Image Transformation Output" width="1000">
@@ -125,33 +144,46 @@ This applies the full pipeline multiple times and shows different outputs.
 
 ## API Reference
 
-### `inspect_transforms(image, transform, cols=3)`
+| Function | What the grid shows |
+|---|---|
+| `inspect_transforms(image, transform, cols=3)` | Original image and each intermediate output |
+| `inspect_random(image, transform, n=6, cols=3)` | Final outputs from `n` runs of the full pipeline |
 
-| Parameter | Description |
-|-----------|-------------|
-| `image` | Image path (str) or PIL.Image |
-| `transform` | torchvision transform or transforms.Compose |
-| `cols` | Number of columns in the output grid |
+Only `image` and `transform` are required. Both functions return a Matplotlib `Figure`. Use `cols` to set the maximum number of columns.
 
-**Example:**
+### Image inputs
+
+Pass one image at a time. Choose a first transform that accepts the input type.
+
+| Input | Expected format |
+|---|---|
+| `str` or `pathlib.Path` | Local image file opened with Pillow |
+| `PIL.Image.Image` | Grayscale (`L`), RGB, and RGBA are preserved. Other modes convert to RGB. |
+| `numpy.ndarray` | `(H, W)` or `(H, W, C)` |
+| `torch.Tensor` or `torchvision.tv_tensors.Image` | `(C, H, W)` |
+
+Arrays and tensors can have 1, 3, or 4 channels. For accurate previews, use `uint8` values in [0, 255] or floating-point values in [0, 1]. The inspector does not reverse `Normalize`. To check colors, look at the panel immediately before normalization.
+
+### Figure options
+
+Both functions accept these optional keyword arguments.
+
+| Option | Default | Purpose |
+|---|---|---|
+| `figsize` | `None` | Width and height in inches. The default allocates 4 × 4 inches per grid cell. |
+| `dpi` | `None` | Figure and raster export resolution. Defaults to Matplotlib settings. |
+| `save_path` | `None` | Save before displaying. The filename extension selects the format, such as PNG, PDF, or SVG. |
+| `show` | `True` | Set to `False` to create the figure without opening a window. |
+
+Reuse the v2 pipeline above to save a PNG, then add a title to the same figure and export a PDF without running the transforms again.
+
 ```python
-inspect_transforms("image.jpg", transform_pipeline, cols=3)
-```
-
----
-
-### `inspect_random(image, transform, n=6, cols=3)`
-
-| Parameter | Description |
-|-----------|-------------|
-| `image` | Image path (str) or PIL.Image |
-| `transform` | torchvision transform or transforms.Compose |
-| `n` | Number of random samples |
-| `cols` | Number of columns in the grid |
-
-**Example:**
-```python
-inspect_random("image.jpg", transform_pipeline, n=6, cols=3)
+fig = inspect_transforms(
+    "path/to/image.jpg", pipeline, figsize=(12, 8), dpi=150,
+    save_path="transforms.png", show=False,
+)
+fig.suptitle("Training augmentations")
+fig.savefig("experiment.pdf")
 ```
 
 ---
@@ -159,10 +191,10 @@ inspect_random("image.jpg", transform_pipeline, n=6, cols=3)
 ## Requirements
 
 - Python ≥ 3.8
-- torch
-- torchvision
-- pillow
-- matplotlib
+- PyTorch ≥ 1.10 and a compatible torchvision ≥ 0.11
+- NumPy, Pillow, and Matplotlib
+
+The v2 examples and `tv_tensors.Image` require a torchvision version that provides those APIs. Older installations can use the v1 examples.
 
 ---
 
