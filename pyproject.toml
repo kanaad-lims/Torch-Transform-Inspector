@@ -17,6 +17,7 @@ authors = [
 dependencies = [
     "torch>=1.10",
     "torchvision>=0.11",
+    "numpy",
     "pillow",
     "matplotlib"
 ]
