@@ -6,7 +6,7 @@ from torchvision import transforms, tv_tensors
 from torchvision.transforms import v2
 from transform_inspector import inspect_transforms, inspect_random
 
-image = r"C:\Users\Kanaad\Downloads\d7b1ebc4-5724-443c-8e16-69ab6ed84a5b.jpg"
+image = r"path_to_image"
 
 # Legacy torchvision v1
 pipeline_v1 = transforms.Compose([
@@ -79,7 +79,7 @@ pipeline_five = v2.Compose([
     v2.FiveCrop(128),
 ])
 
-inspect_transforms(image, pipeline_five, cols=3)
+# inspect_transforms(image, pipeline_five, cols=3)
 
 # TenCrop
 pipeline_ten = v2.Compose([
@@ -87,4 +87,4 @@ pipeline_ten = v2.Compose([
     v2.TenCrop(128),
 ])
 
-inspect_transforms(image, pipeline_ten, cols=4)
+# inspect_transforms(image, pipeline_ten, cols=4)
