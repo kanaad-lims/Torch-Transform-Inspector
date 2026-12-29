@@ -194,7 +194,7 @@ fig.savefig("experiment.pdf")
 - PyTorch ≥ 1.10 and a compatible torchvision ≥ 0.11
 - NumPy, Pillow, and Matplotlib
 
-The v2 examples and `tv_tensors.Image` require a torchvision version that provides those APIs. Older installations can use the v1 examples.
+The v2 examples and `tv_tensors.Image` require a torchvision version that provides those APIs.
 
 ---
 
