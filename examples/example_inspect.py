@@ -6,7 +6,7 @@ from torchvision import transforms, tv_tensors
 from torchvision.transforms import v2
 from transform_inspector import inspect_transforms, inspect_random
 
-image = r"path_to_image"
+image = r"C:\Users\Kanaad\Downloads\d7b1ebc4-5724-443c-8e16-69ab6ed84a5b.jpg"
 
 # Legacy torchvision v1
 pipeline_v1 = transforms.Compose([
@@ -26,7 +26,7 @@ pipeline_v2 = v2.Compose([
 ])
 
 # inspect_transforms(image, pipeline_v1, cols=3)
-inspect_transforms(image, pipeline_v2, cols=3)
+# inspect_transforms(image, pipeline_v2, cols=3)
 
 # Nested Compose pipeline
 pipeline = v2.Compose([
@@ -38,7 +38,7 @@ pipeline = v2.Compose([
     v2.CenterCrop(224),
 ])
 
-inspect_transforms(image, pipeline, cols=3)
+# inspect_transforms(image, pipeline, cols=3)
 
 
 ## 2. Visualizing different image formats
@@ -72,3 +72,19 @@ tensor_pipeline = v2.Compose([
 # # Test 4: TVTensor
 # print("Testing TVTensor input")
 # inspect_transforms(tv_image, tensor_pipeline, cols=3)
+
+# FiveCrop
+pipeline_five = v2.Compose([
+    v2.Resize(256),
+    v2.FiveCrop(128),
+])
+
+inspect_transforms(image, pipeline_five, cols=3)
+
+# TenCrop
+pipeline_ten = v2.Compose([
+    v2.Resize(256),
+    v2.TenCrop(128),
+])
+
+inspect_transforms(image, pipeline_ten, cols=4)
