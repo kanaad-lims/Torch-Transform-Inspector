@@ -69,10 +69,15 @@ def to_displayable(img):
 
 
 def unwrap_transforms(transform) -> List:
-    """Expand top-level v1 and v2 Compose only, keeping random containers intact."""
-    if isinstance(transform, _COMPOSE_TYPES):
-        return list(transform.transforms)
-    return [transform]
+    """Expand nested v1/v2 Compose in execution order, keeping random groups intact."""
+    # Subclasses may override how (or whether) their children run.
+    if type(transform) not in _COMPOSE_TYPES:
+        return [transform]
+
+    steps = []
+    for child in transform.transforms:
+        steps.extend(unwrap_transforms(child))
+    return steps
 
 
 def get_transform_names(transforms: List) -> List[str]:

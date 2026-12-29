@@ -6,7 +6,7 @@ from torchvision import transforms, tv_tensors
 from torchvision.transforms import v2
 from transform_inspector import inspect_transforms, inspect_random
 
-image = r"path_to_image"
+image = r"C:\Users\Kanaad\Downloads\d7b1ebc4-5724-443c-8e16-69ab6ed84a5b.jpg"
 
 # Legacy torchvision v1
 pipeline_v1 = transforms.Compose([
@@ -19,16 +19,26 @@ pipeline_v1 = transforms.Compose([
 
 # Modern torchvision v2
 pipeline_v2 = v2.Compose([
-    v2.ToImage(),
-    v2.Resize((256, 256), antialias=True),
-    v2.RandomHorizontalFlip(p=1.0),
+    v2.Resize(256),
+    v2.RandomHorizontalFlip(),
+    v2.RandomRotation(30),
     v2.CenterCrop(224),
-    v2.ToDtype(torch.float32, scale=True),
-    v2.ColorJitter(hue=0.35),
 ])
 
 # inspect_transforms(image, pipeline_v1, cols=3)
-# inspect_transforms(image, pipeline_v2, cols=3)
+inspect_transforms(image, pipeline_v2, cols=3)
+
+# Nested Compose pipeline
+pipeline = v2.Compose([
+    v2.Resize(256),
+    v2.Compose([
+        v2.RandomHorizontalFlip(),
+        v2.RandomRotation(30),
+    ]),
+    v2.CenterCrop(224),
+])
+
+inspect_transforms(image, pipeline, cols=3)
 
 
 ## 2. Visualizing different image formats
@@ -48,17 +58,17 @@ tensor_pipeline = v2.Compose([
 ])
 
 # Test 1: Pathlib
-print("Testing Pathlib input")
-inspect_transforms(path_image, pipeline_v2, cols=3)
+# print("Testing Pathlib input")
+# inspect_transforms(path_image, pipeline_v2, cols=3)
 
-# Test 2: NumPy
-print("Testing NumPy input")
-inspect_transforms(numpy_image, pipeline_v2, cols=3)
+# # Test 2: NumPy
+# print("Testing NumPy input")
+# inspect_transforms(numpy_image, pipeline_v2, cols=3)
 
-# Test 3: PyTorch Tensor
-print("Testing Tensor input")
-inspect_transforms(tensor_image, tensor_pipeline, cols=3)
+# # Test 3: PyTorch Tensor
+# print("Testing Tensor input")
+# inspect_transforms(tensor_image, tensor_pipeline, cols=3)
 
-# Test 4: TVTensor
-print("Testing TVTensor input")
-inspect_transforms(tv_image, tensor_pipeline, cols=3)
+# # Test 4: TVTensor
+# print("Testing TVTensor input")
+# inspect_transforms(tv_image, tensor_pipeline, cols=3)
