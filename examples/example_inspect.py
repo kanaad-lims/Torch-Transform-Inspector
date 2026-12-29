@@ -78,7 +78,6 @@ pipeline_five = v2.Compose([
     v2.Resize(256),
     v2.FiveCrop(128),
 ])
-
 # inspect_transforms(image, pipeline_five, cols=3)
 
 # TenCrop
@@ -86,5 +85,16 @@ pipeline_ten = v2.Compose([
     v2.Resize(256),
     v2.TenCrop(128),
 ])
-
 # inspect_transforms(image, pipeline_ten, cols=4)
+
+
+inspect_transforms(
+    image,
+    pipeline_v2,
+    figsize=(15, 10),
+    dpi=150,
+    save_path="transforms.png",
+)
+
+fig = inspect_transforms(image, pipeline_v2, show=False)
+fig.savefig("experiment.pdf")

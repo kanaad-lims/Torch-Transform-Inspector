@@ -1,6 +1,10 @@
-from typing import List, Optional
 import math
+from pathlib import Path
+from typing import List, Optional, Tuple, Union
+
 import matplotlib.pyplot as plt
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.figure import Figure
 from PIL import Image
 
 
@@ -8,8 +12,12 @@ def show_image_grid(
     images: List[Image.Image],
     titles: List[str],
     cols: int = 3,
-    figsize: Optional[tuple] = None,
-):
+    figsize: Optional[Tuple[float, float]] = None,
+    *,
+    dpi: Optional[float] = None,
+    save_path: Optional[Union[str, Path]] = None,
+    show: bool = True,
+) -> Figure:
     """
     Display images in a matplotlib grid with titles.
 
@@ -17,7 +25,10 @@ def show_image_grid(
         images: List of PIL Images.
         titles: List of titles corresponding to images.
         cols: Number of columns in the grid.
-        figsize: Optional matplotlib figsize.
+        figsize: Width and height in inches.
+        dpi: Optional figure and export resolution.
+        save_path: Optional file to save before displaying.
+        show: Whether to use an interactive pyplot window.
     """
     if len(images) != len(titles):
         raise ValueError("Number of images and titles must match")
@@ -29,28 +40,33 @@ def show_image_grid(
     if figsize is None:
         figsize = (4 * cols, 4 * rows)
 
-    fig, axes = plt.subplots(rows, cols, figsize=figsize)
-
-    # Normalize axes to a flat list
-    if rows == 1 and cols == 1:
-        axes = [axes]
-    elif rows == 1 or cols == 1:
-        axes = axes.flatten()
+    # Recalculate title margins on each draw, including interactive resizes.
+    if show:
+        fig = plt.figure(figsize=figsize, dpi=dpi, constrained_layout=True)
     else:
-        axes = axes.ravel()
+        # Keep hidden figures out of pyplot's window registry, even in notebooks.
+        fig = Figure(figsize=figsize, dpi=dpi, constrained_layout=True)
+        FigureCanvasAgg(fig)
 
-    for ax, img, title in zip(axes, images, titles):
-        if img.mode == "L":
-            # Keep brightness comparable across panels, including uniform images.
-            ax.imshow(img, cmap="gray", vmin=0, vmax=255)
-        else:
-            ax.imshow(img)
-        ax.set_title(title, fontsize=10)
-        ax.axis("off")
+    try:
+        axes = fig.subplots(rows, cols, squeeze=False).ravel()
+        for ax in axes:
+            ax.axis("off")
+        for ax, img, title in zip(axes, images, titles):
+            if img.mode == "L":
+                # Keep brightness comparable across panels, including uniform images.
+                ax.imshow(img, cmap="gray", vmin=0, vmax=255)
+            else:
+                ax.imshow(img)
+            ax.set_anchor("N")
+            ax.set_title(title, fontsize=10)
 
-    # Disable unused axes
-    for ax in axes[len(images):]:
-        ax.axis("off")
-
-    plt.tight_layout()
-    plt.show()
+        if save_path is not None:
+            fig.savefig(save_path, dpi=dpi)
+        if show:
+            plt.show()
+        return fig
+    except Exception:
+        if show:
+            plt.close(fig)
+        raise
