@@ -1,9 +1,6 @@
-from typing import Union
-from PIL import Image
-
-from torchvision.transforms import Compose
-
 from .utils import (
+    ImageInput,
+    copy_image,
     load_image,
     unwrap_transforms,
     to_displayable,
@@ -13,7 +10,7 @@ from .visualization import show_image_grid
 
 
 def inspect_transforms(
-    image: Union[str, Image.Image],
+    image: ImageInput,
     transform,
     cols: int = 3,
 ):
@@ -21,11 +18,11 @@ def inspect_transforms(
     Visualize step-by-step effects of torchvision transforms on an image.
 
     Args:
-        image: Image file path or PIL.Image.Image.
-        transform: torchvision transform or transforms.Compose.
+        image: Path, PIL image, HWC NumPy array, or CHW tensor (including tv_tensors.Image).
+        transform: Single torchvision transform or v1/v2 Compose pipeline.
         cols: Number of columns in the visualization grid.
     """
-    # 1. Load and normalize image
+    # 1. Load a working copy
     img = load_image(image)
 
     # 2. Unwrap transform pipeline
@@ -48,7 +45,7 @@ def inspect_transforms(
 
 
 def inspect_random(
-    image: Union[str, Image.Image],
+    image: ImageInput,
     transform,
     n: int = 6,
     cols: int = 3,
@@ -57,19 +54,19 @@ def inspect_random(
     Visualize randomness by applying the full transform pipeline multiple times.
 
     Args:
-        image: Image file path or PIL.Image.Image.
-        transform: torchvision transform or transforms.Compose.
+        image: Path, PIL image, HWC NumPy array, or CHW tensor (including tv_tensors.Image).
+        transform: Single torchvision transform or v1/v2 Compose pipeline.
         n: Number of random samples to generate.
         cols: Number of columns in the visualization grid.
     """
-    # Load and normalize image
+    # Load a working copy
     img = load_image(image)
 
     images = []
     titles = []
 
     for i in range(n):
-        out = transform(img)
+        out = transform(copy_image(img) if i < n - 1 else img)
         images.append(to_displayable(out))
         titles.append(f"Sample {i+1}")
 

@@ -1,47 +1,70 @@
-from typing import Union, List
-from PIL import Image
+from pathlib import Path
+from typing import List, Union
+
+import numpy as np
 import torch
+from PIL import Image
+from torchvision import transforms
 from torchvision.transforms.functional import to_pil_image
-from torchvision.transforms import Compose
+
+_COMPOSE_TYPES = (transforms.Compose,)
+try:
+    from torchvision.transforms.v2 import Compose as ComposeV2
+except ModuleNotFoundError as exc:
+    if exc.name != "torchvision.transforms.v2":
+        raise
+else:
+    _COMPOSE_TYPES += (ComposeV2,)
+
+ImageInput = Union[str, Path, Image.Image, np.ndarray, torch.Tensor]
 
 
-def load_image(image: Union[str, Image.Image]) -> Image.Image:
-    """
-    Load an image from a file path or return it if already a PIL Image.
-    Always returns a RGB PIL Image.
-    """
+def copy_image(image):
+    return image.clone() if torch.is_tensor(image) else image.copy()
+
+
+def load_image(image: ImageInput):
+    """Keep the input representation expected by the user's first transform."""
+    if isinstance(image, (str, Path)):
+        with Image.open(image) as source:
+            return source.convert("RGB")
     if isinstance(image, Image.Image):
         return image.convert("RGB")
-
-    if isinstance(image, str):
-        return Image.open(image).convert("RGB")
-
-    raise TypeError("image must be a file path or PIL.Image.Image")
+    if torch.is_tensor(image):
+        if image.ndim != 3 or image.shape[0] not in (1, 3, 4):
+            raise ValueError("Expected one CHW tensor with 1, 3 or 4 channels")
+    elif isinstance(image, np.ndarray):
+        if image.ndim != 2 and not (image.ndim == 3 and image.shape[-1] in (1, 3, 4)):
+            raise ValueError("Expected an HW or HWC NumPy image with 1, 3 or 4 channels")
+    else:
+        raise TypeError("Expected a path, PIL image, NumPy array or CHW tensor")
+    if 0 in image.shape:
+        raise ValueError("Image dimensions must be positive")
+    return copy_image(image)
 
 
 def to_displayable(img):
-    """
-    Convert a Tensor or PIL image into a PIL image for visualization.
-    """
+    """Snapshot the display pixels without changing the pipeline input."""
     if isinstance(img, Image.Image):
-        return img
-
+        return img.copy()
+    if isinstance(img, np.ndarray):
+        if img.dtype.kind == "f":
+            img = img.astype(np.float32, copy=False)
+        return to_pil_image(img).copy()
     if torch.is_tensor(img):
         if img.ndim != 3:
             raise ValueError("Tensor image must have shape (C, H, W)")
-        return to_pil_image(img)
-
+        pixels = img.detach().cpu()
+        if pixels.is_floating_point():
+            pixels = pixels.float()
+        return to_pil_image(pixels).copy()
     raise TypeError("Unsupported image type for display")
 
 
 def unwrap_transforms(transform) -> List:
-    """
-    Extract individual transforms from torchvision.transforms.Compose
-    or wrap a single transform into a list.
-    """
-    if isinstance(transform, Compose):
+    """Expand top-level v1 and v2 Compose only, keeping random containers intact."""
+    if isinstance(transform, _COMPOSE_TYPES):
         return list(transform.transforms)
-
     return [transform]
 
 
