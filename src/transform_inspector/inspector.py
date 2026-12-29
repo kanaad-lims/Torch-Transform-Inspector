@@ -9,6 +9,19 @@ from .utils import (
 from .visualization import show_image_grid
 
 
+def _append_panels(output, title, images, titles):
+    """Expand image collections for display only, preserving their original order."""
+    if isinstance(output, (list, tuple)):
+        if not output:
+            raise ValueError(f"{title} returned an empty image collection")
+        for index, item in enumerate(output, start=1):
+            _append_panels(item, f"{title} [{index}/{len(output)}]", images, titles)
+        return
+
+    images.append(to_displayable(output))
+    titles.append(title)
+
+
 def inspect_transforms(
     image: ImageInput,
     transform,
@@ -19,6 +32,8 @@ def inspect_transforms(
 
     Nested v1/v2 Compose pipelines expand into individual steps. Conditional
     and random containers run as a single step under their own control.
+    Lists and tuples get one panel per image. The next transform receives
+    the original collection, including its type and order.
 
     Args:
         image: Path, PIL image, HWC NumPy array, or CHW tensor (including tv_tensors.Image).
@@ -36,14 +51,11 @@ def inspect_transforms(
     images = [to_displayable(img)]
     current = img
 
-    for t in transforms_list:
+    titles = ["Original"]
+    for t, name in zip(transforms_list, transform_names):
         current = t(current)
-        images.append(to_displayable(current))
+        _append_panels(current, name, images, titles)
 
-    # 4. Titles: Original + transform names
-    titles = ["Original"] + transform_names
-
-    # 5. Display
     show_image_grid(images=images, titles=titles, cols=cols)
 
 
@@ -55,6 +67,7 @@ def inspect_random(
 ):
     """
     Visualize randomness by applying the full transform pipeline multiple times.
+    Each sample shows all its final images in order.
 
     Args:
         image: Path, PIL image, HWC NumPy array, or CHW tensor (including tv_tensors.Image).
@@ -70,7 +83,6 @@ def inspect_random(
 
     for i in range(n):
         out = transform(copy_image(img) if i < n - 1 else img)
-        images.append(to_displayable(out))
-        titles.append(f"Sample {i+1}")
+        _append_panels(out, f"Sample {i+1}", images, titles)
 
     show_image_grid(images=images, titles=titles, cols=cols)
