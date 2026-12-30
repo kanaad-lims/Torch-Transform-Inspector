@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="tti_logo.png" alt="Torch Transform Inspector logo" width="160" />
+  <img src="https://raw.githubusercontent.com/kanaad-lims/Torch-Transform-Inspector/main/tti_logo.png" alt="Torch Transform Inspector logo" width="160" />
 </p>
 
 <h1 align="center">Torch Transform Inspector</h1>
@@ -21,9 +21,9 @@
 
 ---
 
-Visualize and debug **torchvision image transforms** step by step with Matplotlib.
+**Torch Transform Inspector** visualizes each step of a torchvision v1 or v2 image pipeline in a labeled Matplotlib grid. With one function call, you can see which crop cut off your subject or how much a color adjustment changed the image.
 
-Use `inspect_transforms()` to see where an image changes in your pipeline. Use `inspect_random()` to compare the final results of repeated runs.
+Use `inspect_transforms(image, pipeline)` to compare intermediate steps or `inspect_random(image, pipeline)` to compare repeated runs. Both functions let you save the grid and return an editable figure, so you can reuse your existing pipeline without writing custom plotting code.
 
 [View on PyPI](https://pypi.org/project/torch-transform-inspect/) · [What's new in 0.2.0](https://github.com/kanaad-lims/Torch-Transform-Inspector/blob/main/CHANGELOG.md)
 
