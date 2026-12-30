@@ -1,4 +1,8 @@
-# Torch Transform Inspector
+<p align="center">
+  <img src="tti_logo.png" alt="Torch Transform Inspector logo" width="160" />
+</p>
+
+<h1 align="center">Torch Transform Inspector</h1>
 
 <div align="center">
   <a href="https://pepy.tech/projects/torch-transform-inspect">
